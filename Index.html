@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons for UI elements -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- QRious Library for extremely reliable QR generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f3f4f6;
+        }
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* Custom scrollbar to avoid layout shifts */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 relative">
+
+    <!-- Main Card Container -->
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden transition-all duration-300">
+        
+        <!-- Header -->
+        <div class="bg-indigo-600 p-6 text-white text-center">
+            <div class="flex justify-center mb-2">
+                <i class="ph ph-qr-code text-5xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold tracking-tight">QR Code Generator</h1>
+            <p class="text-indigo-200 text-sm mt-1">Paste a link to create your code</p>
+        </div>
+
+        <!-- Content -->
+        <div class="p-6">
+            <!-- Input Area -->
+            <div class="mb-4">
+                <label for="urlInput" class="block text-sm font-medium text-gray-700 mb-1">Enter URL or Text</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="ph ph-link text-gray-400 text-lg"></i>
+                    </div>
+                    <input type="text" id="urlInput" 
+                        class="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-xl leading-5 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-colors" 
+                        placeholder="https://example.com"
+                        autocomplete="off">
+                    
+                    <!-- Clear Button inside input -->
+                    <button id="clearBtn" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 hidden">
+                        <i class="ph ph-x-circle text-xl"></i>
+                    </button>
+                </div>
+                <!-- Validation Message -->
+                <p id="errorMessage" class="text-red-500 text-xs mt-2 hidden flex items-center">
+                    <i class="ph ph-warning-circle mr-1"></i> Please enter a valid URL or text.
+                </p>
+            </div>
+
+            <!-- Generate Button -->
+            <button id="generateBtn" 
+                class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200 active:scale-[0.98]">
+                <i class="ph ph-magic-wand mr-2 text-lg"></i> Generate QR Code
+            </button>
+
+            <!-- QR Code Display Area (Hidden initially) -->
+            <div id="resultArea" class="hidden mt-8 flex flex-col items-center opacity-0 transition-opacity duration-500">
+                <div class="w-full h-px bg-gray-200 mb-6"></div>
+                
+                <h3 class="text-sm font-medium text-gray-500 mb-4 uppercase tracking-wider">Your QR Code</h3>
+                
+                <!-- Canvas Container -->
+                <div class="canvas-container w-64 h-64 bg-white rounded-xl border border-gray-200 p-4 shadow-inner mb-6 relative group">
+                    <canvas id="qrCanvas" class="w-full h-full object-contain"></canvas>
+                </div>
+
+                <!-- Download & Copy Options -->
+                <div class="grid grid-cols-3 gap-2 w-full">
+                    <button id="downloadPngBtn" class="flex items-center justify-center py-2 px-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors" title="Download as PNG">
+                        <i class="ph ph-image mr-1"></i> PNG
+                    </button>
+                    <button id="downloadJpgBtn" class="flex items-center justify-center py-2 px-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors" title="Download as JPG">
+                        <i class="ph ph-image mr-1"></i> JPG
+                    </button>
+                    <!-- Copy Button -->
+                    <button id="copyBtn" class="flex items-center justify-center py-2 px-2 border border-indigo-200 rounded-lg shadow-sm text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors" title="Copy to Clipboard">
+                        <i class="ph ph-copy mr-1"></i> Copy
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Attribution -->
+    <div class="mt-8 text-sm text-gray-500 text-center">
+        made by <a href="https://www.linkedin.com/in/omaryaseen?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:text-indigo-800 hover:underline transition-colors font-medium">omar yaseen</a>
+    </div>
+
+    <!-- Toast Notification (Hidden by default) -->
+    <div id="toastMessage" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-4">
+        <i class="ph ph-check-circle text-green-400 text-xl"></i>
+        <span id="toastText" class="text-sm font-medium">Action successful</span>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlInput = document.getElementById('urlInput');
+            const clearBtn = document.getElementById('clearBtn');
+            const generateBtn = document.getElementById('generateBtn');
+            const resultArea = document.getElementById('resultArea');
+            const qrCanvas = document.getElementById('qrCanvas');
+            
+            const downloadPngBtn = document.getElementById('downloadPngBtn');
+            const downloadJpgBtn = document.getElementById('downloadJpgBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            
+            const errorMessage = document.getElementById('errorMessage');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastText = document.getElementById('toastText');
+
+            let qr; // Store QR instance
+
+            // Toggle Clear Button Visibility
+            urlInput.addEventListener('input', () => {
+                if (urlInput.value.length > 0) {
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    clearBtn.classList.add('hidden');
+                }
+            });
+
+            // Clear Button logic
+            clearBtn.addEventListener('click', () => {
+                urlInput.value = '';
+                clearBtn.classList.add('hidden');
+                resultArea.classList.add('hidden');
+                resultArea.classList.add('opacity-0');
+                errorMessage.classList.add('hidden');
+                urlInput.focus();
+            });
+
+            // Toast Notification Helper
+            const showToast = (message, isError = false) => {
+                toastText.innerText = message;
+                
+                const icon = toastMessage.querySelector('i');
+                if (isError) {
+                    icon.className = 'ph ph-x-circle text-red-400 text-xl';
+                } else {
+                    icon.className = 'ph ph-check-circle text-green-400 text-xl';
+                }
+
+                toastMessage.classList.remove('opacity-0', 'translate-y-4');
+                toastMessage.classList.add('opacity-100', 'translate-y-0');
+                
+                setTimeout(() => {
+                    toastMessage.classList.remove('opacity-100', 'translate-y-0');
+                    toastMessage.classList.add('opacity-0', 'translate-y-4');
+                }, 3000);
+            };
+
+            // Generate QR Code logic
+            const generateQRCode = () => {
+                const text = urlInput.value.trim();
+                errorMessage.classList.add('hidden');
+                
+                if (!text) {
+                    errorMessage.classList.remove('hidden');
+                    urlInput.classList.add('border-red-500');
+                    setTimeout(() => urlInput.classList.remove('border-red-500'), 500);
+                    return;
+                }
+
+                try {
+                    // Using QRious for synchronous, reliable generation
+                    qr = new QRious({
+                        element: qrCanvas,
+                        value: text,
+                        size: 1024, // High resolution for downloading
+                        background: 'white',
+                        foreground: 'black',
+                        level: 'H' // High error correction
+                    });
+
+                    // Show result area
+                    resultArea.classList.remove('hidden');
+                    // Trigger reflow to apply CSS transition smoothly
+                    void resultArea.offsetWidth;
+                    resultArea.classList.remove('opacity-0');
+                    
+                } catch (error) {
+                    console.error('Generation Error:', error);
+                    errorMessage.innerText = "Error generating QR code. Try checking your input.";
+                    errorMessage.classList.remove('hidden');
+                }
+            };
+
+            // Event Listeners for Generation
+            generateBtn.addEventListener('click', generateQRCode);
+            
+            urlInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') generateQRCode();
+            });
+
+            // Download helper
+            const downloadImage = (format, filename) => {
+                if (!qrCanvas) return;
+                const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png';
+                const dataUrl = qrCanvas.toDataURL(mimeType, 1.0);
+                
+                const link = document.createElement('a');
+                link.download = filename;
+                link.href = dataUrl;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            // Download Triggers
+            downloadPngBtn.addEventListener('click', () => downloadImage('png', 'qrcode.png'));
+            downloadJpgBtn.addEventListener('click', () => downloadImage('jpg', 'qrcode.jpg'));
+
+            // Copy to Clipboard logic
+            copyBtn.addEventListener('click', async () => {
+                try {
+                    // Try copying canvas image to clipboard
+                    qrCanvas.toBlob(async (blob) => {
+                        try {
+                            const item = new ClipboardItem({ 'image/png': blob });
+                            await navigator.clipboard.write([item]);
+                            showToast("Image copied to clipboard!");
+                        } catch (err) {
+                            console.error(err);
+                            showToast("Copying not supported on this browser.", true);
+                        }
+                    }, 'image/png');
+                } catch (err) {
+                    console.error(err);
+                    showToast("Failed to copy image.", true);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+
