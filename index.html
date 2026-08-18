@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QR Code Generator</title>
+    <title>Premium QR Code Generator</title>
     <!-- Tailwind CSS for styling -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Phosphor Icons for UI elements -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <!-- QRious Library for extremely reliable QR generation -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <!-- QR Code Styling Library for beautiful, modern QR codes -->
+    <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
     
     <style>
         body {
@@ -23,10 +23,17 @@
             background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
             background-size: 20px 20px;
         }
-        /* Custom scrollbar to avoid layout shifts */
+        /* Custom scrollbar */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        
+        /* Ensure the generated canvas fits nicely */
+        #qrContainer canvas {
+            max-width: 100%;
+            height: auto !important;
+            border-radius: 0.5rem;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 relative">
@@ -40,7 +47,7 @@
                 <i class="ph ph-qr-code text-5xl"></i>
             </div>
             <h1 class="text-2xl font-bold tracking-tight">QR Code Generator</h1>
-            <p class="text-indigo-200 text-sm mt-1">Paste a link to create your code</p>
+            <p class="text-indigo-200 text-sm mt-1">Modern, clean, and simple</p>
         </div>
 
         <!-- Content -->
@@ -62,6 +69,10 @@
                         <i class="ph ph-x-circle text-xl"></i>
                     </button>
                 </div>
+                <!-- Helpful Tip -->
+                <p class="text-gray-400 text-xs mt-2 flex items-center">
+                    <i class="ph ph-info mr-1 text-indigo-400"></i> Tip: Use short links (like bit.ly) for the simplest looking QR codes.
+                </p>
                 <!-- Validation Message -->
                 <p id="errorMessage" class="text-red-500 text-xs mt-2 hidden flex items-center">
                     <i class="ph ph-warning-circle mr-1"></i> Please enter a valid URL or text.
@@ -71,7 +82,7 @@
             <!-- Generate Button -->
             <button id="generateBtn" 
                 class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200 active:scale-[0.98]">
-                <i class="ph ph-magic-wand mr-2 text-lg"></i> Generate QR Code
+                <i class="ph ph-magic-wand mr-2 text-lg"></i> Generate Enhanced QR
             </button>
 
             <!-- QR Code Display Area (Hidden initially) -->
@@ -80,9 +91,9 @@
                 
                 <h3 class="text-sm font-medium text-gray-500 mb-4 uppercase tracking-wider">Your QR Code</h3>
                 
-                <!-- Canvas Container -->
+                <!-- QR Container for the new library -->
                 <div class="canvas-container w-64 h-64 bg-white rounded-xl border border-gray-200 p-4 shadow-inner mb-6 relative group">
-                    <canvas id="qrCanvas" class="w-full h-full object-contain"></canvas>
+                    <div id="qrContainer" class="w-full h-full flex items-center justify-center"></div>
                 </div>
 
                 <!-- Download & Copy Options -->
@@ -107,8 +118,8 @@
         made by <a href="https://www.linkedin.com/in/omaryaseen?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:text-indigo-800 hover:underline transition-colors font-medium">omar yaseen</a>
     </div>
 
-    <!-- Toast Notification (Hidden by default) -->
-    <div id="toastMessage" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-4">
+    <!-- Toast Notification -->
+    <div id="toastMessage" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-4 z-50">
         <i class="ph ph-check-circle text-green-400 text-xl"></i>
         <span id="toastText" class="text-sm font-medium">Action successful</span>
     </div>
@@ -119,7 +130,7 @@
             const clearBtn = document.getElementById('clearBtn');
             const generateBtn = document.getElementById('generateBtn');
             const resultArea = document.getElementById('resultArea');
-            const qrCanvas = document.getElementById('qrCanvas');
+            const qrContainer = document.getElementById('qrContainer');
             
             const downloadPngBtn = document.getElementById('downloadPngBtn');
             const downloadJpgBtn = document.getElementById('downloadJpgBtn');
@@ -129,7 +140,7 @@
             const toastMessage = document.getElementById('toastMessage');
             const toastText = document.getElementById('toastText');
 
-            let qr; // Store QR instance
+            let qrCode; // Store the qr-code-styling instance
 
             // Toggle Clear Button Visibility
             urlInput.addEventListener('input', () => {
@@ -153,14 +164,12 @@
             // Toast Notification Helper
             const showToast = (message, isError = false) => {
                 toastText.innerText = message;
-                
                 const icon = toastMessage.querySelector('i');
                 if (isError) {
                     icon.className = 'ph ph-x-circle text-red-400 text-xl';
                 } else {
                     icon.className = 'ph ph-check-circle text-green-400 text-xl';
                 }
-
                 toastMessage.classList.remove('opacity-0', 'translate-y-4');
                 toastMessage.classList.add('opacity-100', 'translate-y-0');
                 
@@ -183,20 +192,44 @@
                 }
 
                 try {
-                    // Using QRious for synchronous, reliable generation
-                    qr = new QRious({
-                        element: qrCanvas,
-                        value: text,
-                        size: 1024, // High resolution for downloading
-                        background: 'white',
-                        foreground: 'black',
-                        level: 'H' // High error correction
+                    // Clear previous QR code if it exists
+                    qrContainer.innerHTML = '';
+
+                    // Initialize the modern QR code styling
+                    qrCode = new QRCodeStyling({
+                        width: 1024, // High resolution
+                        height: 1024,
+                        type: "canvas",
+                        data: text,
+                        margin: 10,
+                        qrOptions: {
+                            typeNumber: 0,
+                            mode: "Byte",
+                            errorCorrectionLevel: "L" // Lowest error correction for simplest possible grid
+                        },
+                        dotsOptions: {
+                            color: "#000000",
+                            type: "rounded" // Rounded dots instead of sharp squares look cleaner
+                        },
+                        backgroundOptions: {
+                            color: "#ffffff",
+                        },
+                        cornersSquareOptions: {
+                            color: "#000000",
+                            type: "extra-rounded" // Smooth, professional corner markers
+                        },
+                        cornersDotOptions: {
+                            color: "#000000",
+                            type: "dot" // Circular inner corner markers
+                        }
                     });
+
+                    // Append to DOM
+                    qrCode.append(qrContainer);
 
                     // Show result area
                     resultArea.classList.remove('hidden');
-                    // Trigger reflow to apply CSS transition smoothly
-                    void resultArea.offsetWidth;
+                    void resultArea.offsetWidth; // Trigger reflow
                     resultArea.classList.remove('opacity-0');
                     
                 } catch (error) {
@@ -208,46 +241,34 @@
 
             // Event Listeners for Generation
             generateBtn.addEventListener('click', generateQRCode);
-            
             urlInput.addEventListener('keypress', (e) => {
                 if (e.key === 'Enter') generateQRCode();
             });
 
-            // Download helper
-            const downloadImage = (format, filename) => {
-                if (!qrCanvas) return;
-                const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png';
-                const dataUrl = qrCanvas.toDataURL(mimeType, 1.0);
-                
-                const link = document.createElement('a');
-                link.download = filename;
-                link.href = dataUrl;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-            };
+            // Download Triggers using the library's built-in download function
+            downloadPngBtn.addEventListener('click', () => {
+                if (qrCode) qrCode.download({ name: "enhanced-qrcode", extension: "png" });
+            });
+            
+            downloadJpgBtn.addEventListener('click', () => {
+                if (qrCode) qrCode.download({ name: "enhanced-qrcode", extension: "jpeg" });
+            });
 
-            // Download Triggers
-            downloadPngBtn.addEventListener('click', () => downloadImage('png', 'qrcode.png'));
-            downloadJpgBtn.addEventListener('click', () => downloadImage('jpg', 'qrcode.jpg'));
-
-            // Copy to Clipboard logic
+            // Copy to Clipboard logic using the library's raw data generation
             copyBtn.addEventListener('click', async () => {
+                if (!qrCode) return;
+                
                 try {
-                    // Try copying canvas image to clipboard
-                    qrCanvas.toBlob(async (blob) => {
-                        try {
-                            const item = new ClipboardItem({ 'image/png': blob });
-                            await navigator.clipboard.write([item]);
-                            showToast("Image copied to clipboard!");
-                        } catch (err) {
-                            console.error(err);
-                            showToast("Copying not supported on this browser.", true);
-                        }
-                    }, 'image/png');
+                    // Get the image blob directly from the QR code styling object
+                    const blob = await qrCode.getRawData("png");
+                    if (!blob) throw new Error("Could not generate image blob");
+                    
+                    const item = new ClipboardItem({ 'image/png': blob });
+                    await navigator.clipboard.write([item]);
+                    showToast("Modern QR code copied!");
                 } catch (err) {
                     console.error(err);
-                    showToast("Failed to copy image.", true);
+                    showToast("Copying not supported on this browser.", true);
                 }
             });
         });
